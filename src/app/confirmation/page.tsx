@@ -8,6 +8,7 @@ import {
   buildFullBirthDateFromSixDigits,
 } from '@/utils/nonMemberContractAuth';
 import { toDisplayYyMmDd } from '@/utils/birthDate';
+import { formatAdminInsurancePeriod } from '@/utils/dateTime';
 import {
   buildCoverageDetailsRequestBody,
   buildPlanCoverageKey,
@@ -139,10 +140,8 @@ const formatDate = (value?: string | null) => {
   return `${year}.${month}.${day}`;
 };
 
-const formatPeriod = (start?: string | null, end?: string | null) => {
-  if (!start || !end) return '';
-  return `${formatDate(start)} ~ ${formatDate(end)}`;
-};
+const formatPeriod = (start?: string | null, end?: string | null) =>
+  formatAdminInsurancePeriod(start, end);
 
 /** 생년월일을 YYMMDD 6자리로. 13자리는 앞 6자리, YYYYMMDD는 세기를 뺀다. */
 const formatBirth = (resident?: string | null) => toDisplayYyMmDd(resident);

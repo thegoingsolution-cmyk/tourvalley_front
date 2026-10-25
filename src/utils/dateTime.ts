@@ -77,6 +77,113 @@ export function formatInsurancePeriod(
   return `${formatDateTimePart(start)} ~ ${formatDateTimePart(end)}`;
 }
 
+type AdminPeriodParts = {
+  year: number;
+  month: number;
+  day: number;
+  /** 시간 문자열이 없으면 null. 00:00은 전날 24시. */
+  hour: number | null;
+};
+
+/**
+ * 관리자 계약상세 보험기간 셀렉트와 같은 연·월·일·시.
+ * "YYYY-MM-DD HH:mm:ss"의 00:00은 전날 24시 (MySQL은 24:00을 다음날 00:00으로 저장).
+ */
+function parseAdminPeriodDateTime(value?: string | null): AdminPeriodParts | null {
+  if (!value) return null;
+  const trimmed = String(value)
+    .trim()
+    .replace(/^(\d{4})\.(\d{1,2})\.(\d{1,2})/, '$1-$2-$3');
+  if (!trimmed) return null;
+
+  const hasTz = /Z|[+-]\d{2}:?\d{2}$/.test(trimmed);
+  if (!hasTz) {
+    const match = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/);
+    if (match) {
+      const year = parseInt(match[1], 10);
+      const month = parseInt(match[2], 10);
+      const day = parseInt(match[3], 10);
+      if (match[4] == null) return { year, month, day, hour: null };
+      const hour = parseInt(match[4], 10);
+      if (hour === 0) {
+        const prev = new Date(year, month - 1, day);
+        prev.setDate(prev.getDate() - 1);
+        return {
+          year: prev.getFullYear(),
+          month: prev.getMonth() + 1,
+          day: prev.getDate(),
+          hour: 24,
+        };
+      }
+      return { year, month, day, hour };
+    }
+  }
+
+  const date = new Date(trimmed);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = KST_FORMAT_DATETIME.formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  const year = parseInt(get('year'), 10);
+  const month = parseInt(get('month'), 10);
+  const day = parseInt(get('day'), 10);
+  const hourNum = parseInt(get('hour'), 10);
+  const minNum = parseInt(get('minute'), 10);
+  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return null;
+  if (hourNum === 0 && minNum === 0) {
+    const prevDay = new Date(date.getTime() - 24 * 60 * 60 * 1000);
+    const prevParts = KST_FORMAT_DATE.formatToParts(prevDay);
+    return {
+      year: parseInt(prevParts.find((p) => p.type === 'year')?.value ?? '', 10),
+      month: parseInt(prevParts.find((p) => p.type === 'month')?.value ?? '', 10),
+      day: parseInt(prevParts.find((p) => p.type === 'day')?.value ?? '', 10),
+      hour: 24,
+    };
+  }
+  return { year, month, day, hour: hourNum };
+}
+
+function formatAdminPeriodDateTime(value?: string | null): string {
+  const parts = parseAdminPeriodDateTime(value);
+  if (!parts) return '';
+  const dateText = `${parts.year}년 ${parts.month}월 ${parts.day}일`;
+  if (parts.hour == null) return dateText;
+  return `${dateText} ${parts.hour}시`;
+}
+
+/** 관리자 보험기간 셀렉트와 동일: 2026년 10월 19일 10시 ~ 2026년 10월 21일 18시 */
+export function formatAdminInsurancePeriod(start?: string | null, end?: string | null): string {
+  if (!start || !end) return '';
+  const startText = formatAdminPeriodDateTime(start);
+  const endText = formatAdminPeriodDateTime(end);
+  if (!startText || !endText) return '';
+  return `${startText} ~ ${endText}`;
+}
+
+/**
+ * 가입 화면의 날짜(YYYY-MM-DD) + 시(1~24)를 API와 같은 "YYYY-MM-DD HH:mm:ss"로.
+ * 24시는 다음날 00:00:00 (관리자 화면에서 전날 24시로 다시 보임).
+ */
+export function toInsuranceDateTimeString(dateStr: string, hourStr?: string | number | null): string {
+  const normalized = String(dateStr ?? '')
+    .trim()
+    .replace(/\./g, '-');
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(normalized)) {
+    return normalized.replace('T', ' ');
+  }
+  const h = parseInt(String(hourStr ?? '').trim(), 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized) || Number.isNaN(h)) return normalized;
+  if (h === 24) {
+    const [y, m, d] = normalized.split('-').map((n) => parseInt(n, 10));
+    const next = new Date(y, m - 1, d);
+    next.setDate(next.getDate() + 1);
+    const yy = next.getFullYear();
+    const mm = String(next.getMonth() + 1).padStart(2, '0');
+    const dd = String(next.getDate()).padStart(2, '0');
+    return `${yy}-${mm}-${dd} 00:00:00`;
+  }
+  return `${normalized} ${String(h).padStart(2, '0')}:00:00`;
+}
+
 /**
  * 가입 화면의 날짜(YYYY-MM-DD) + 시(1~24)를 절대 시각으로 변환.
  * 24시는 "해당 날짜의 끝"이므로 다음날 00:00으로 두어, `new Date('...T24:00:00')`처럼

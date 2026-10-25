@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import StepIndicator from './StepIndicator';
 import { Participant, CalculatedPremiums, getParticipantEmail } from './types';
 import AccidentFreeCashModal from './AccidentFreeCashModal';
+import { toInsuranceDateTimeString } from '@/utils/dateTime';
 
 interface ContractInfoStepProps {
   insuranceType: string;
@@ -135,8 +136,8 @@ export default function ContractInfoStep({
                     detail: {
                       id: 0,
                       insuranceType: insuranceType ?? '국내여행자보험',
-                      departureDate,
-                      arrivalDate,
+                      departureDate: toInsuranceDateTimeString(departureDate, departureTime),
+                      arrivalDate: toInsuranceDateTimeString(arrivalDate, arrivalTime),
                       travelCountry: travelCountry && travelCountry.trim() ? travelCountry : null,
                       travelRegion: travelCountry && travelCountry.trim() ? null : '국내일원',
                       travelParticipants: participants.length,

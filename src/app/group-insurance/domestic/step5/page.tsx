@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getCorporateMemberInfo } from '@/services/authService';
 import { getTrackingInfo } from '@/utils/tracking';
 import { requestNicepayPayment, openNicepayWindow, processNaverPayPayment, processKakaoPayPayment } from '@/services/paymentService';
-import { isDepartureAtLeastTwoHoursFromNow } from '@/utils/dateTime';
+import { isDepartureAtLeastTwoHoursFromNow, toInsuranceDateTimeString } from '@/utils/dateTime';
 import { resolveInsuredDisplayInfoFromStep2 } from '@/utils/age';
 import '../../popup/page.css';
 
@@ -357,8 +357,14 @@ export default function DomesticInsuranceStep5Page() {
       detail: {
         id: Number.isFinite(contractIdNum) ? contractIdNum : 0,
         insuranceType: '국내여행자보험',
-        departureDate: departureDate || new Date().toISOString().slice(0, 10),
-        arrivalDate: arrivalDate || new Date().toISOString().slice(0, 10),
+        departureDate: toInsuranceDateTimeString(
+          departureDate || new Date().toISOString().slice(0, 10),
+          step1Data.startHour,
+        ),
+        arrivalDate: toInsuranceDateTimeString(
+          arrivalDate || new Date().toISOString().slice(0, 10),
+          step1Data.endHour,
+        ),
         travelCountry: null,
         travelRegion: '국내일원',
         travelParticipants: step1Data.tourNum || participants.length,

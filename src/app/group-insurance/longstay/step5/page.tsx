@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getCorporateMemberInfo } from '@/services/authService';
 import { getTrackingInfo } from '@/utils/tracking';
 import { requestNicepayPayment, openNicepayWindow, processNaverPayPayment, processKakaoPayPayment } from '@/services/paymentService';
-import { isDepartureAtLeastTwoHoursFromNow } from '@/utils/dateTime';
+import { isDepartureAtLeastTwoHoursFromNow, toInsuranceDateTimeString } from '@/utils/dateTime';
 import { resolveInsuredDisplayInfoFromStep2 } from '@/utils/age';
 import '../../popup/page.css';
 
@@ -623,8 +623,14 @@ export default function LongStayInsuranceStep5Page() {
       detail: {
         id: Number.isFinite(contractIdNum) ? contractIdNum : 0,
         insuranceType: step2Data.travel_purpose || '해외장기체류보험',
-        departureDate: departureDate || new Date().toISOString().slice(0, 10),
-        arrivalDate: arrivalDate || new Date().toISOString().slice(0, 10),
+        departureDate: toInsuranceDateTimeString(
+          departureDate || new Date().toISOString().slice(0, 10),
+          step1Data.startHour,
+        ),
+        arrivalDate: toInsuranceDateTimeString(
+          arrivalDate || new Date().toISOString().slice(0, 10),
+          step1Data.endHour,
+        ),
         travelCountry: getTourPlaceLabel(step1Data.tourContinent, step1Data.tourPlace) || null,
         travelRegion: null,
         travelParticipants: step1Data.tourNum || participants.length,
