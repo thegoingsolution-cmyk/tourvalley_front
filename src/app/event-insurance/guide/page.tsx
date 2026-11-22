@@ -2,23 +2,37 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import ServiceModal from '@/components/ServiceModal';
-import AccidentFreeCashModal from '@/components/travel/AccidentFreeCashModal';
-import { getImagePath } from '@/utils/path';
 import { isMobileDevice } from '@/utils/device';
-import '../pc/page.css';
 import './page.css';
 
 export default function EventInsuranceGuidePage() {
+  const router = useRouter();
   const [isMobile, setIsMobile] = useState(false);
-  const [showServiceModal, setShowServiceModal] = useState(false);
-  const [showCashModal, setShowCashModal] = useState(false);
 
   useEffect(() => {
+    const openedAsPopup = new URLSearchParams(window.location.search).get('popup') === '1';
+    if (openedAsPopup || window.opener) return;
     setIsMobile(isMobileDevice());
   }, []);
+
+  const handleClose = () => {
+    if (window.opener) {
+      window.close();
+    } else {
+      router.push('/event-insurance');
+    }
+  };
+
+  const handleEstimateClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (window.opener && !window.opener.closed) {
+      event.preventDefault();
+      window.opener.focus();
+      window.close();
+    }
+  };
 
   const guideContent = (
     <div className="event-guide-wrap">
@@ -397,7 +411,7 @@ export default function EventInsuranceGuidePage() {
         <div className="event-guide-cta">
           <h3>지금 견적을 받아보세요</h3>
           <p>서류 준비가 안 되어 있어도 우선 신청하면 담당자가 안내해 드립니다.</p>
-          <Link className="btn" href="/event-insurance">
+          <Link className="btn" href="/event-insurance" onClick={handleEstimateClick}>
             행사보험 견적신청하기 →
           </Link>
           <span className="call">
@@ -423,52 +437,22 @@ export default function EventInsuranceGuidePage() {
   }
 
   return (
-    <div className="event-insurance-page-pc event-guide-page">
-      <Header isMobile={false} onOpenAccidentFreeCashModal={() => setShowCashModal(true)} />
-
-      <main
-        className="event-insurance-pc-main"
-        style={{ backgroundImage: `url(${getImagePath('/202309_main_bg02.png')})` }}
-      >
-        {/* 오른쪽 버튼 (페이지와 함께 스크롤, 국내여행 PC와 동일 패턴) */}
-        <div className="container_box_w">
-          <Link href="/event-insurance">
-            <div className="fixedRight_b01">
-              <p className="fixedRight_txt01">
-                행사주최자배상
-                <br />
-                책임보험 안내
-              </p>
-            </div>
-          </Link>
-
-          <a
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              setShowServiceModal(true);
-            }}
-          >
-            <div className="fixedRight_b02">
-              <p className="icon_menu">
-                <span className="icon_menu01" />
-              </p>
-              <p className="fixedRight_txt02">
-                서비스
-                <br />
-                전체보기
-              </p>
-            </div>
-          </a>
-        </div>
-
-        {guideContent}
-      </main>
-
-      <Footer isMobile={false} />
-
-      <ServiceModal isOpen={showServiceModal} onClose={() => setShowServiceModal(false)} />
-      <AccidentFreeCashModal isOpen={showCashModal} onClose={() => setShowCashModal(false)} />
+    <div className="event-guide-page event-guide-popup">
+      <header className="event-guide-popup-header">
+        <span className="event-guide-popup-title">행사보험 상품안내</span>
+        <a
+          href="#"
+          className="event-guide-popup-close"
+          aria-label="닫기"
+          onClick={(event) => {
+            event.preventDefault();
+            handleClose();
+          }}
+        >
+          <img src="/icons/ico_btn_close_bl.png" alt="닫기" />
+        </a>
+      </header>
+      <main className="event-guide-popup-body">{guideContent}</main>
     </div>
   );
 }

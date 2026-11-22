@@ -1,7 +1,6 @@
 ﻿'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ServiceModal from '@/components/ServiceModal';
@@ -14,6 +13,18 @@ export default function PCEventInsurancePage() {
   const [showServiceModal, setShowServiceModal] = useState(false);
   const [showCashModal, setShowCashModal] = useState(false);
 
+  const openProductGuidePopup = () => {
+    const width = 860;
+    const height = 900;
+    const screenObj = window.screen as Screen & { availLeft?: number; availTop?: number };
+    const availLeft = screenObj.availLeft ?? 0;
+    const availTop = screenObj.availTop ?? 0;
+    const left = availLeft + Math.max(0, Math.round((window.screen.availWidth - width) / 2));
+    const top = availTop + Math.max(0, Math.round((window.screen.availHeight - height) / 2));
+    const features = `width=${width},height=${height},left=${left},top=${top},screenX=${left},screenY=${top},scrollbars=yes,resizable=yes`;
+    window.open('/event-insurance/guide?popup=1', 'eventInsuranceGuide', features);
+  };
+
   return (
     <div className="event-insurance-page-pc">
       <Header isMobile={false} onOpenAccidentFreeCashModal={() => setShowCashModal(true)} />
@@ -24,15 +35,21 @@ export default function PCEventInsurancePage() {
       >
         {/* 오른쪽 버튼 (페이지와 함께 스크롤, 국내여행 PC와 동일 패턴) */}
         <div className="container_box_w">
-          <Link href="/event-insurance/guide">
+          <a
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              openProductGuidePopup();
+            }}
+          >
             <div className="fixedRight_b01">
               <p className="fixedRight_txt01">
-                행사주최자배상
+                행사보험
                 <br />
-                책임보험 안내
+                상품안내
               </p>
             </div>
-          </Link>
+          </a>
 
           <a
             href="#"

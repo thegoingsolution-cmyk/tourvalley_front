@@ -135,6 +135,15 @@ export default function PCSignupPage() {
     window.open('/privacy/pc', 'tourvalley-privacy', features);
   };
 
+  const openCorporateAgreementPopup = () => {
+    const width = 900;
+    const height = 700;
+    const left = Math.max(0, Math.round((window.screen.width - width) / 2));
+    const top = Math.max(0, Math.round((window.screen.height - height) / 2));
+    const features = `width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`;
+    window.open('/corporate-agreement/pc', 'tourvalley-corporate-agreement', features);
+  };
+
   // Timer countdown effect
   useEffect(() => {
     if (remainingTime > 0 && !phoneVerified) {
@@ -1223,7 +1232,11 @@ export default function PCSignupPage() {
                       <p>• 메일주소 : admin@tourvalley.net</p>
                     </div>
 
-                    <button className="agreement-link">
+                    <button
+                      type="button"
+                      className="agreement-link"
+                      onClick={openCorporateAgreementPopup}
+                    >
                       단체 및 포괄계약 업무 협정서 보기 <span>›</span>
                     </button>
                   </div>

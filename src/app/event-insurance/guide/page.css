@@ -610,6 +610,53 @@
   line-height: 1.6;
 }
 
+.event-guide-popup {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.event-guide-popup-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  border-bottom: 1px solid #000;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.event-guide-popup-title {
+  font-size: 20px;
+  color: #333;
+  letter-spacing: -0.4px;
+}
+
+.event-guide-popup-close {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.event-guide-popup-close img {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.event-guide-popup-body {
+  padding: 24px 20px 40px;
+}
+
+.event-guide-popup .event-guide-wrap {
+  padding-bottom: 8px;
+}
+
 @media (max-width: 600px) {
   .event-guide-cov2,
   .event-guide-covlist {

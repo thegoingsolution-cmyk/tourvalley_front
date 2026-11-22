@@ -57,6 +57,10 @@ export default function MobileSignupPage() {
 
   const emailDomains = ['선택', 'naver.com', 'gmail.com', 'daum.net', 'hanmail.net', 'nate.com', '직접입력'];
 
+  const openMobileDocument = (url: string, windowName: string) => {
+    window.open(url, windowName);
+  };
+
   // Handle all terms agreement
   const handleAllAgree = () => {
     const newValue = !allAgreed;
@@ -280,7 +284,18 @@ export default function MobileSignupPage() {
                       className={`checkbox-icon-mobile ${termsAgreed ? 'checked' : ''}`}
                     />
                     <span className="terms-text-mobile">(필수) 투어밸리 사이트 이용약관 동의</span>
-                    <span className="terms-arrow-mobile">›</span>
+                    <button
+                      type="button"
+                      className="terms-arrow-mobile"
+                      aria-label="이용약관 보기"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        openMobileDocument('/terms/m', 'tourvalley-terms-mobile');
+                      }}
+                    >
+                      ›
+                    </button>
                   </label>
 
                   <label className="terms-item-mobile" onClick={() => handleIndividualTerm('privacy', !privacyAgreed)}>
@@ -290,7 +305,18 @@ export default function MobileSignupPage() {
                       className={`checkbox-icon-mobile ${privacyAgreed ? 'checked' : ''}`}
                     />
                     <span className="terms-text-mobile">(필수) 개인정보 수집, 이용, 조회 제공 동의</span>
-                    <span className="terms-arrow-mobile">›</span>
+                    <button
+                      type="button"
+                      className="terms-arrow-mobile"
+                      aria-label="개인정보 수집 및 이용 동의 보기"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        openMobileDocument('/privacy/m', 'tourvalley-privacy-mobile');
+                      }}
+                    >
+                      ›
+                    </button>
                   </label>
 
                   <label className="terms-item-mobile" onClick={() => handleIndividualTerm('marketing', !marketingAgreed)}>
@@ -300,7 +326,6 @@ export default function MobileSignupPage() {
                       className={`checkbox-icon-mobile ${marketingAgreed ? 'checked' : ''}`}
                     />
                     <span className="terms-text-mobile">(선택) 혜택알림 이메일, 문자 동의</span>
-                    <span className="terms-arrow-mobile">›</span>
                   </label>
                 </div>
 
@@ -745,7 +770,14 @@ export default function MobileSignupPage() {
                     <p>• 메일주소 : admin@tourvalley.net</p>
                   </div>
 
-                  <button className="agreement-link-mobile">
+                  <button
+                    type="button"
+                    className="agreement-link-mobile"
+                    onClick={() => openMobileDocument(
+                      '/corporate-agreement/m',
+                      'tourvalley-corporate-agreement-mobile',
+                    )}
+                  >
                     단체 및 포괄계약 업무 협정서 보기 <span>›</span>
                   </button>
                 </div>

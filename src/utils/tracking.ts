@@ -60,6 +60,7 @@ function isKnownInfluencerPair(affiliate: string, accessPath: string): boolean {
 }
 
 function isValidStoredPair(affiliate: string, accessPath: string): boolean {
+  if (affiliate === '비즈밸리' && accessPath === '비즈밸리') return true;
   if (affiliate === '네이버검색광고' && accessPath === '네이버') return true;
   if (affiliate === '투어밸리검색광고' && accessPath === '네이버') return true;
   if (affiliate === '네이버 투어밸리' && accessPath === '네이버') return true;
@@ -81,6 +82,13 @@ export const checkAndSaveTrackingInfo = (): void => {
   const utmCampaign = urlParams.get('utm_campaign');
   const refParam = urlParams.get('ref');
   const napm = urlParams.get('NaPm') ?? urlParams.get('napm');
+
+  // 비즈밸리 여행보험 안내 모달에서 투어밸리 메인으로 유입
+  if (utmSource?.toLowerCase() === 'bzvalley') {
+    sessionStorage.setItem('tracking_affiliate', '비즈밸리');
+    sessionStorage.setItem('tracking_access_path', '비즈밸리');
+    return;
+  }
 
   // 네이버 검색 광고(유료): CPC — utm_campaign으로 브랜드 키워드 전용 집계 분리
   if (utmMedium === 'cpc') {

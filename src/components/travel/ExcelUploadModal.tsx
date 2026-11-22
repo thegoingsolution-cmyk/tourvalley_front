@@ -13,6 +13,10 @@ if (typeof window !== 'undefined') {
   }
 }
 
+const MAX_PARTICIPANTS = 250;
+const MAX_PARTICIPANTS_ALERT =
+  '가입가능한 최대인원은 250명 입니다.\n나눠서 신청 바랍니다.';
+
 interface ExcelParseResult {
   participants: Participant[];
   skippedCount: number;
@@ -252,6 +256,12 @@ export default function ExcelUploadModal({
     setIsProcessing(true);
     try {
       const { participants, skippedCount } = await parseExcelFile(selectedFile);
+
+      if (participants.length > MAX_PARTICIPANTS) {
+        alert(MAX_PARTICIPANTS_ALERT);
+        return;
+      }
+
       const startId = currentParticipants.length > 0 
         ? Math.max(...currentParticipants.map(p => p.id)) + 1 
         : 1;
