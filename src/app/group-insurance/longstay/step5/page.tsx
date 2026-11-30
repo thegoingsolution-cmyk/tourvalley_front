@@ -70,9 +70,18 @@ export default function LongStayInsuranceStep5Page() {
   };
   const getPlanDisplayName = (planCode: string) => getPlanType(planCode);
 
-  // 입금예정일 즉시 검증: 오늘 이전 불가, 보험 시작일(출발일) 당일·이후 불가
-  const validateExpectedDepositDate = (year: number, month: number, day: number): boolean => {
-    if (!year || !month || !day) return true;
+  const getDaysInMonth = (year: number, month: number): number => {
+    if (!year || !month) return 31;
+    return new Date(year, month, 0).getDate();
+  };
+
+  // 입금예정일 검증: 오늘 이전 불가, 보험 시작일(출발일) 당일·이후 불가 (alert 없음)
+  const checkExpectedDepositDate = (
+    year: number,
+    month: number,
+    day: number
+  ): { ok: true } | { ok: false; message: string } => {
+    if (!year || !month || !day) return { ok: true };
 
     const now = new Date();
     const todayYear = now.getFullYear();
@@ -85,8 +94,7 @@ export default function LongStayInsuranceStep5Page() {
       (year === todayYear && month === todayMonth && day < todayDay)
     ) {
       const formattedToday = `${todayYear}-${String(todayMonth).padStart(2, '0')}-${String(todayDay).padStart(2, '0')}`;
-      alert(`입금예정일은 오늘(${formattedToday}) 이후로 설정해야 합니다.`);
-      return false;
+      return { ok: false, message: `입금예정일은 오늘(${formattedToday}) 이후로 설정해야 합니다.` };
     }
 
     // 보험 시작일(출발일) "날짜+시간" 기준으로 검증
@@ -119,26 +127,51 @@ export default function LongStayInsuranceStep5Page() {
 
         if (isAfterStartDate || isNotAllowedSameDay) {
           const formattedStart = `${startY}-${String(startM).padStart(2, '0')}-${String(startD).padStart(2, '0')}`;
-          alert(`입금예정일은 보험 시작일(${formattedStart}) 전으로만 설정 가능합니다.`);
-          return false;
+          return { ok: false, message: `입금예정일은 보험 시작일(${formattedStart}) 전으로만 설정 가능합니다.` };
         }
       }
     }
 
+    return { ok: true };
+  };
+
+  const validateExpectedDepositDate = (year: number, month: number, day: number): boolean => {
+    const result = checkExpectedDepositDate(year, month, day);
+    if (!result.ok) {
+      alert(result.message);
+      return false;
+    }
     return true;
   };
 
-  const handleExpectedDepositSelectChange = (nextYear: string, nextMonth: string, nextDay: string) => {
+  const handleExpectedDepositSelectChange = (
+    nextYear: string,
+    nextMonth: string,
+    nextDay: string,
+    changed: 'year' | 'month' | 'day' = 'day'
+  ) => {
     const y = parseInt(nextYear, 10);
     const m = parseInt(nextMonth, 10);
-    const d = parseInt(nextDay, 10);
+    let d = parseInt(nextDay, 10);
+    if (!y || !m || !d) return;
+
+    // 해당 월에 없는 일(예: 2월 31일)이면 말일로 clamp
+    const maxDay = getDaysInMonth(y, m);
+    if (d > maxDay) d = maxDay;
+
+    // 월/년 변경 시 기존 말일(30·31)이 남아 시작일 이후로 검증되는 문제 방지 → 1일로 재시도
+    if ((changed === 'year' || changed === 'month') && !checkExpectedDepositDate(y, m, d).ok) {
+      d = 1;
+    }
+
     if (!validateExpectedDepositDate(y, m, d)) {
       return;
     }
-    setExpectedYearSelect(nextYear);
-    setExpectedMonthSelect(nextMonth);
-    setExpectedDaySelect(nextDay);
+    setExpectedYearSelect(String(y));
+    setExpectedMonthSelect(String(m).padStart(2, '0'));
+    setExpectedDaySelect(String(d).padStart(2, '0'));
   };
+
 
   const continentPlaceLabels: { [key: string]: { value: string; label: string }[] } = {
     SA: [
@@ -1956,7 +1989,7 @@ export default function LongStayInsuranceStep5Page() {
                             id="expected_year"
                             name="expected_year"
                             value={expectedYearSelect}
-                            onChange={(e) => handleExpectedDepositSelectChange(e.target.value, expectedMonthSelect, expectedDaySelect)}
+                            onChange={(e) => handleExpectedDepositSelectChange(e.target.value, expectedMonthSelect, expectedDaySelect, 'year')}
                           >
                             {yearOptions.map((year) => (
                               <option key={year} value={String(year)}>
@@ -1974,7 +2007,7 @@ export default function LongStayInsuranceStep5Page() {
                             id="expected_month"
                             name="expected_month"
                             value={expectedMonthSelect}
-                            onChange={(e) => handleExpectedDepositSelectChange(expectedYearSelect, e.target.value, expectedDaySelect)}
+                            onChange={(e) => handleExpectedDepositSelectChange(expectedYearSelect, e.target.value, expectedDaySelect, 'month')}
                           >
                             {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map((month) => (
                               <option key={month} value={month}>
@@ -1992,9 +2025,12 @@ export default function LongStayInsuranceStep5Page() {
                             id="expected_day"
                             name="expected_day"
                             value={expectedDaySelect}
-                            onChange={(e) => handleExpectedDepositSelectChange(expectedYearSelect, expectedMonthSelect, e.target.value)}
+                            onChange={(e) => handleExpectedDepositSelectChange(expectedYearSelect, expectedMonthSelect, e.target.value, 'day')}
                           >
-                            {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map((day) => (
+                            {Array.from(
+                              { length: getDaysInMonth(parseInt(expectedYearSelect, 10), parseInt(expectedMonthSelect, 10)) },
+                              (_, i) => String(i + 1).padStart(2, '0')
+                            ).map((day) => (
                               <option key={day} value={day}>
                                 {parseInt(day)}일
                               </option>

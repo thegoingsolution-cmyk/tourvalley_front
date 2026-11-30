@@ -106,11 +106,20 @@ export default function PaymentStep({
     }
   };
 
-  // 입금예정일 검증: 오늘 이전 불가, 보험 시작일(출발일) 당일·이후 불가 → 오늘 이상, 보험 시작일 미만만 허용
-  const validateExpectedDepositDate = (year: number, month: number, day: number): boolean => {
+  const getDaysInMonth = (year: number, month: number): number => {
+    if (!year || !month) return 31;
+    return new Date(year, month, 0).getDate();
+  };
+
+  // 입금예정일 검증: 오늘 이전 불가, 보험 시작일(출발일) 당일·이후 불가 (alert 없음)
+  const checkExpectedDepositDate = (
+    year: number,
+    month: number,
+    day: number
+  ): { ok: true } | { ok: false; message: string } => {
     // 입금예정일이 완전히 입력되지 않았으면 검증하지 않음
     if (year === 0 || month === 0 || day === 0) {
-      return true;
+      return { ok: true };
     }
 
     // "오늘" 기준은 KST(Asia/Seoul)로 고정 (클라이언트 타임존 차이 방지)
@@ -134,8 +143,7 @@ export default function PaymentStep({
         (year === todayYear && month < todayMonth) ||
         (year === todayYear && month === todayMonth && day < todayDay)) {
       const formattedToday = `${todayYear}-${String(todayMonth).padStart(2, '0')}-${String(todayDay).padStart(2, '0')}`;
-      alert(`입금예정일은 오늘(${formattedToday}) 이후로 설정해야 합니다.`);
-      return false;
+      return { ok: false, message: `입금예정일은 오늘(${formattedToday}) 이후로 설정해야 합니다.` };
     }
 
     // 2) 보험 시작일(출발일) "날짜+시간" 기준 검증
@@ -172,22 +180,46 @@ export default function PaymentStep({
 
         if (isAfterStartDate || isNotAllowedSameDay) {
           const formattedStart = `${startY}-${String(startM).padStart(2, '0')}-${String(startD).padStart(2, '0')}`;
-          alert(`입금예정일은 보험 시작일(${formattedStart}) 전으로만 설정 가능합니다.`);
-          return false;
+          return { ok: false, message: `입금예정일은 보험 시작일(${formattedStart}) 전으로만 설정 가능합니다.` };
         }
       }
     }
 
+    return { ok: true };
+  };
+
+  const validateExpectedDepositDate = (year: number, month: number, day: number): boolean => {
+    const result = checkExpectedDepositDate(year, month, day);
+    if (!result.ok) {
+      alert(result.message);
+      return false;
+    }
     return true;
   };
 
   // 입금예정일 변경 핸들러
-  const handleExpectedDepositDateChange = (year: number, month: number, day: number) => {
+  const handleExpectedDepositDateChange = (
+    year: number,
+    month: number,
+    day: number,
+    changed: 'year' | 'month' | 'day' = 'day'
+  ) => {
+    let nextDay = day;
+    if (year && month && nextDay) {
+      const maxDay = getDaysInMonth(year, month);
+      if (nextDay > maxDay) nextDay = maxDay;
+
+      // 월/년 변경 시 기존 말일(30·31)이 남아 시작일 이후로 검증되는 문제 방지 → 1일로 재시도
+      if ((changed === 'year' || changed === 'month') && !checkExpectedDepositDate(year, month, nextDay).ok) {
+        nextDay = 1;
+      }
+    }
+
     // 검증 실패 시 변경하지 않음
-    if (!validateExpectedDepositDate(year, month, day)) {
+    if (!validateExpectedDepositDate(year, month, nextDay)) {
       return;
     }
-    onExpectedDepositDateChange(year, month, day);
+    onExpectedDepositDateChange(year, month, nextDay);
   };
 
   const paymentLabelStyle: React.CSSProperties = {
@@ -396,7 +428,7 @@ export default function PaymentStep({
                     <div className="date-inputs">
                       <select
                         value={expectedDepositYear}
-                        onChange={(e) => handleExpectedDepositDateChange(Number(e.target.value), expectedDepositMonth, expectedDepositDay)}
+                        onChange={(e) => handleExpectedDepositDateChange(Number(e.target.value), expectedDepositMonth, expectedDepositDay, 'year')}
                       >
                       <option value={0}>연도 선택</option>
                         {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() + i).map(year => (
@@ -405,7 +437,7 @@ export default function PaymentStep({
                       </select>
                       <select
                         value={expectedDepositMonth}
-                        onChange={(e) => handleExpectedDepositDateChange(expectedDepositYear, Number(e.target.value), expectedDepositDay)}
+                        onChange={(e) => handleExpectedDepositDateChange(expectedDepositYear, Number(e.target.value), expectedDepositDay, 'month')}
                       >
                       <option value={0}>월 선택</option>
                         {Array.from({ length: 12 }, (_, i) => i + 1).map(month => (
@@ -414,10 +446,13 @@ export default function PaymentStep({
                       </select>
                       <select
                         value={expectedDepositDay}
-                        onChange={(e) => handleExpectedDepositDateChange(expectedDepositYear, expectedDepositMonth, Number(e.target.value))}
+                        onChange={(e) => handleExpectedDepositDateChange(expectedDepositYear, expectedDepositMonth, Number(e.target.value), 'day')}
                       >
                       <option value={0}>일 선택</option>
-                        {Array.from({ length: 31 }, (_, i) => i + 1).map(day => (
+                        {Array.from(
+                          { length: getDaysInMonth(expectedDepositYear, expectedDepositMonth) },
+                          (_, i) => i + 1
+                        ).map(day => (
                           <option key={day} value={day}>{day}일</option>
                         ))}
                       </select>

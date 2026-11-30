@@ -49,6 +49,7 @@ interface PlanCoverage {
 function EstimatePrintContent() {
   const searchParams = useSearchParams();
   const requestNumber = searchParams.get('request');
+  const snapToken = searchParams.get('snap');
   const [estimateData, setEstimateData] = useState<EstimateData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +68,8 @@ function EstimatePrintContent() {
     const fetchEstimate = async () => {
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-        const response = await fetch(`${apiUrl}/api/estimate/${requestNumber}`);
+        const qs = snapToken ? `?snap=${encodeURIComponent(snapToken)}` : '';
+        const response = await fetch(`${apiUrl}/api/estimate/${requestNumber}${qs}`);
         const result = await response.json();
 
         if (!result.success) {
@@ -85,7 +87,7 @@ function EstimatePrintContent() {
     };
 
     fetchEstimate();
-  }, [requestNumber]);
+  }, [requestNumber, snapToken]);
 
   useEffect(() => {
     if (printTriggeredRef.current) return;
