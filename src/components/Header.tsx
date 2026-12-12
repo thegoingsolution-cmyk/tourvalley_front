@@ -17,6 +17,27 @@ interface HeaderProps {
   onOpenAccidentFreeCashModal?: () => void;
 }
 
+/** 모서리 둥근 즐겨찾기 별 */
+function FavoriteStar() {
+  return (
+    <svg
+      className="favorite-star"
+      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      aria-hidden="true"
+    >
+      <path
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+        d="M12 3.6l2.05 5.15 5.55.5-4.2 3.7 1.25 5.45L12 15.7l-4.65 2.7 1.25-5.45-4.2-3.7 5.55-.5L12 3.6z"
+      />
+    </svg>
+  );
+}
+
 export default function Header({ isMobile = false, onOpenAccidentFreeCashModal }: HeaderProps) {
   const [logoError, setLogoError] = useState<boolean>(false);
   const [isServiceModalOpen, setIsServiceModalOpen] = useState<boolean>(false);
@@ -67,6 +88,46 @@ export default function Header({ isMobile = false, onOpenAccidentFreeCashModal }
       logout();
       window.location.href = '/main';
     }
+  };
+
+  /** 즐겨찾기 추가 — 브라우저는 보안상 직접 추가를 막아서 안내/단축키로 유도 */
+  const handleAddFavorite = (e?: React.MouseEvent) => {
+    e?.preventDefault();
+    e?.stopPropagation();
+    const url = window.location.origin + '/main';
+    const title = '투어밸리 여행자보험';
+    try {
+      const external = (window as unknown as { external?: { AddFavorite?: (u: string, t: string) => void } }).external;
+      if (external?.AddFavorite) {
+        external.AddFavorite(url, title);
+        return;
+      }
+    } catch {
+      /* ignore */
+    }
+    try {
+      const sidebar = (window as unknown as { sidebar?: { addPanel?: (t: string, u: string, x: string) => void } }).sidebar;
+      if (sidebar?.addPanel) {
+        sidebar.addPanel(title, url, '');
+        return;
+      }
+    } catch {
+      /* ignore */
+    }
+
+    const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+    const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    if (isMobileUa) {
+      alert(
+        '즐겨찾기에 추가하려면\n브라우저 메뉴(⋯ 또는 공유)에서\n「즐겨찾기」또는 「홈 화면에 추가」를 선택해 주세요.',
+      );
+      return;
+    }
+    alert(
+      isMac
+        ? `즐겨찾기에 추가하려면\n⌘ + D 를 눌러 주세요.\n\n(${title})`
+        : `즐겨찾기에 추가하려면\nCtrl + D 를 눌러 주세요.\n\n(${title})`,
+    );
   };
 
   // 메뉴가 열렸을 때 body 스크롤 방지
@@ -131,6 +192,16 @@ export default function Header({ isMobile = false, onOpenAccidentFreeCashModal }
               {!isLoading && (
                 isLoggedIn && member ? (
                   <div className="mobile-menu-header-user">
+                    <button
+                      type="button"
+                      className="mobile-menu-favorite-btn"
+                      onClick={handleAddFavorite}
+                      aria-label="즐겨찾기"
+                      title="즐겨찾기"
+                    >
+                      <FavoriteStar />
+                      즐겨찾기
+                    </button>
                     <span className="mobile-menu-header-text">
                       {member.member_type === '법인' && corporateName ? corporateName : member.name}님
                     </span>
@@ -157,6 +228,17 @@ export default function Header({ isMobile = false, onOpenAccidentFreeCashModal }
                   </div>
                 ) : (
                   <div className="mobile-menu-header-auth">
+                    <button
+                      type="button"
+                      className="mobile-menu-favorite-btn"
+                      onClick={handleAddFavorite}
+                      aria-label="즐겨찾기"
+                      title="즐겨찾기"
+                    >
+                      <FavoriteStar />
+                      즐겨찾기
+                    </button>
+                    <span className="mobile-menu-header-separator">|</span>
                     <Link 
                       href="/login" 
                       className="mobile-menu-header-text"
@@ -315,6 +397,16 @@ export default function Header({ isMobile = false, onOpenAccidentFreeCashModal }
           <div className="header-pc-utils">
             {!isLoading && (
               <>
+                <button
+                  type="button"
+                  className="util-link favorite-btn"
+                  onClick={handleAddFavorite}
+                  aria-label="즐겨찾기"
+                  title="즐겨찾기"
+                >
+                  <FavoriteStar />
+                  즐겨찾기
+                </button>
                 {isLoggedIn && member ? (
                   <>
                     <Link href="/mypage" className="util-link user-name">

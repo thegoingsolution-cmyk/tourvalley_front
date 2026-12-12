@@ -6,6 +6,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getCorporateMemberInfo } from '@/services/authService';
 import { calculateAgeAndGenderFromResidentNumber, getBirthDateStringFromResidentNumber } from '@/utils/age';
 import PlanCoverageGuideTable from './PlanCoverageGuideTable';
+import SpeedTopClose from '../../components/SpeedTopClose';
+import SpeedTopLogo from '../../components/SpeedTopLogo';
 
 const normalizePlanType = (planCd: string): string => {
   const planMap: { [key: string]: string } = {
@@ -357,28 +359,20 @@ export default function OverseasInsuranceStep3Page() {
     scheduleCalculate,
   ]);
 
-  const handlePlanTypeChange = (index: number, planType: 'V' | 'N') => {
-    setPlanTypes(prev => {
-      const newPlanTypes = {
-        ...prev,
-        [index]: planType
-      };
-      
-      // 플랜 타입 변경 시 기본 플랜 설정
-      const availablePlans = availablePlansByIndex[index];
-      const defaultPlan = availablePlans?.[0] || '표준플랜';
-      
-      setSelectedPlans(prevPlans => sanitizeSelectedPlans({
-        ...prevPlans,
-        [index]: defaultPlan
-      }));
-      
-      return newPlanTypes;
+  /** 국내실손 담보/부담보 — 한 명만 바꿔도 전원 동일 적용 */
+  const handlePlanTypeChange = (_index: number, planType: 'V' | 'N') => {
+    const newPlanTypes: { [key: number]: 'V' | 'N' } = {};
+    insuredList.forEach((person) => {
+      newPlanTypes[person.index] = planType;
     });
+    setPlanTypes(newPlanTypes);
+    // 선택 플랜명은 유지 → availablePlans 갱신 후 sanitize 이펙트가 맞춤
+    setSelectedPlans((prev) => sanitizeSelectedPlans({ ...prev }));
   };
 
+  /** 플랜 — 한 명만 바꿔도 선택 가능한 전원에게 동일 플랜 적용 */
   const handlePlanChange = (index: number, planCd: string) => {
-    setSelectedPlans(prev => {
+    setSelectedPlans((prev) => {
       const normalizedPlan = normalizePlanType(planCd);
       const canUsePlan = (personIndex: number, plan: string) => {
         const availablePlans = availablePlansByIndex[personIndex];
@@ -390,30 +384,14 @@ export default function OverseasInsuranceStep3Page() {
       if (!canUsePlan(index, normalizedPlan)) {
         return prev;
       }
-      const newSelectedPlans = {
-        ...prev,
-        [index]: normalizedPlan
-      };
-      
-      // 변경된 피보험자의 플랜 타입 확인
-      const changedPlanType = planTypes[index];
-      
-      // 일반 플랜 코드 (어린이/어르신 플랜 제외)
-      const normalPlans = ['실속플랜', '표준플랜', '고급플랜'];
-      
-      // 일반 플랜인 경우에만 일괄 적용
-      if (normalPlans.includes(normalizedPlan)) {
-        // 같은 플랜 타입을 가진 다른 피보험자들에게도 동일한 플랜 적용
-        insuredList.forEach(person => {
-          if (person.index !== index && planTypes[person.index] === changedPlanType) {
-            // 같은 플랜 타입이면 동일한 플랜으로 변경
-            if (canUsePlan(person.index, normalizedPlan)) {
-              newSelectedPlans[person.index] = normalizedPlan;
-            }
-          }
-        });
-      }
-      
+
+      const newSelectedPlans = { ...prev };
+      insuredList.forEach((person) => {
+        if (canUsePlan(person.index, normalizedPlan)) {
+          newSelectedPlans[person.index] = normalizedPlan;
+        }
+      });
+
       const sanitizedPlans = sanitizeSelectedPlans(newSelectedPlans);
       scheduleCalculate();
       return sanitizedPlans;
@@ -455,8 +433,11 @@ export default function OverseasInsuranceStep3Page() {
   return (
     <div className="speed_Wrap" style={{ background: '#fff' }}>
       <section className="tour2023_pc_SpeedTop_w">
-        <div className="tour2023_pc_SpeedTop">
-          <p className="tour2023_pc_SpeedTop_icon"></p>
+          <div className="tour2023_pc_SpeedTop">
+          <div className="tour2023_pc_SpeedTop_left">
+            <SpeedTopLogo />
+            <p className="tour2023_pc_SpeedTop_icon"></p>
+          </div>
           <p className="tour2023_pc_SpeedTop01">
             <span
               className="tour2023_pc_SpeedTop_title"
@@ -471,7 +452,7 @@ export default function OverseasInsuranceStep3Page() {
             </span>
             <span className="tour2023_pc_SpeedTop_title02">사업자등록증(고유번호증) 있는 법인/단체 포괄회원 가입으로 보다 편리하게 이용하실 수 있습니다.</span>
           </p>
-          <a className="close" href="#" onClick={(e) => { e.preventDefault(); window.close(); }} style={{ top: 8 }}>닫기</a>
+          <SpeedTopClose />
         </div>
       </section>
 

@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import '../../popup/page.css';
 import { useAuth } from '@/contexts/AuthContext';
 import { getCorporateMemberInfo } from '@/services/authService';
+import SpeedTopClose from '../../components/SpeedTopClose';
+import SpeedTopLogo from '../../components/SpeedTopLogo';
 
 export default function OverseasInsuranceStep4Page() {
   const { isLoggedIn, member, isLoading } = useAuth();
@@ -123,8 +125,11 @@ export default function OverseasInsuranceStep4Page() {
   return (
     <div className="speed_Wrap" style={{ background: '#fff' }}>
       <section className="tour2023_pc_SpeedTop_w">
-        <div className="tour2023_pc_SpeedTop">
-          <p className="tour2023_pc_SpeedTop_icon"></p>
+          <div className="tour2023_pc_SpeedTop">
+          <div className="tour2023_pc_SpeedTop_left">
+            <SpeedTopLogo />
+            <p className="tour2023_pc_SpeedTop_icon"></p>
+          </div>
           <p className="tour2023_pc_SpeedTop01">
             <span
               className="tour2023_pc_SpeedTop_title"
@@ -141,9 +146,7 @@ export default function OverseasInsuranceStep4Page() {
               사업자등록증(고유번호증) 있는 법인/단체 포괄회원 가입으로 보다 편리하게 이용하실 수 있습니다.
             </span>
           </p>
-          <a className="close" href="#" onClick={(e) => { e.preventDefault(); window.close(); }} style={{ top: 8 }}>
-            닫기
-          </a>
+          <SpeedTopClose />
         </div>
       </section>
 
